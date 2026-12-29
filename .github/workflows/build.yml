@@ -10,6 +10,10 @@ jobs:
   build:
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.os }}
+    # Windows 运行器默认控制台编码不支持中文输出，统一强制 UTF-8
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
     strategy:
       # 某个平台失败不影响另外两个平台继续跑
       fail-fast: false
