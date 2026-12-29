@@ -1,0 +1,57 @@
+name: 三平台自动构建 (Windows / macOS M1 / Linux)
+
+# 触发方式：手动点 Run workflow，或往 main 分支 push 代码时自动跑
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # 某个平台失败不影响另外两个平台继续跑
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: "Linux (4核16G)"
+            artifact: build-linux
+            exe: cross-build-demo
+          - os: windows-latest
+            label: "Windows (4核16G)"
+            artifact: build-windows
+            exe: cross-build-demo.exe
+          - os: macos-latest
+            label: "macOS M1 (3核7G)"
+            artifact: build-macos-m1
+            exe: cross-build-demo
+
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: 运行测试
+        run: python app/main.py --self-test
+
+      - name: 编译打包
+        run: python -m PyInstaller --onefile --name cross-build-demo app/main.py
+
+      - name: 上传产物到 Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.exe }}
+          if-no-files-found: error
+          retention-days: 7
